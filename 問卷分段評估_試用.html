@@ -16,7 +16,8 @@
   .linkbtn{background:none;border:0;padding:0;color:var(--accent,#7fd1c7);text-decoration:underline;cursor:pointer;font:inherit}
   .puzzle{margin:16px 0 6px;padding:16px 18px;border:1px dashed rgba(127,209,199,.45);border-radius:14px;background:rgba(127,209,199,.05)}.f3cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}.f3cols ul{margin:6px 0 0;padding-left:18px;line-height:1.9}@media(max-width:640px){.f3cols{grid-template-columns:1fr}}.f3more{margin:14px 0}.f3more>summary{cursor:pointer;color:#7fd1c7;font-weight:600;padding:8px 27px;max-width:600px;margin:0 auto 10px}.fpbox{margin-top:8px;padding:10px 12px;border:1px solid var(--line,#2c3b37);border-radius:8px}.fpbox input{display:block;width:100%;max-width:320px}
   .paynote{margin:12px 0 4px;padding:10px 12px;border:1px dashed var(--line,#3a4a45);border-radius:8px;color:var(--mid,#e8c46a);font-size:14px}
-  .sharebox{border:1px solid rgba(127,209,199,.35);border-radius:12px;padding:16px 18px;margin:22px 0 6px}.shh{font-size:17px;margin:0 0 10px}.shbtns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.shmsg{color:#7fd1c7}
+  .sharebox{border:1px solid rgba(127,209,199,.35);border-radius:12px;padding:16px 18px;margin:22px 0 6px}
+  .sumcard ~ .sharebox{box-sizing:border-box;width:100%;max-width:600px;margin:22px auto 6px;padding:16px 26px}   /* 12/29 Maggie：分享框跟上面的小卡左右對齊 */.shh{font-size:17px;margin:0 0 10px}.shbtns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.shmsg{color:#7fd1c7}
 .sppub{border:1px solid rgba(127,209,199,.35);border-radius:10px;padding:12px 14px;margin:14px 0}.sph{font-weight:700;font-size:15px;margin-bottom:6px}.sph span{font-size:11px;font-weight:400;margin-left:8px;border:1px solid #5d6f6c;color:#9aaba8;border-radius:999px;padding:0 8px}.sphint{font-size:12px;margin:0 0 6px}.sprow{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;font-size:13px;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.08)}.sprow b{min-width:90px}.spgap{color:#e8c46a;font-size:12px}.spks2{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.spk{border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px 12px;min-width:150px}.spkl{font-size:12px;opacity:.75}.spkv{font-size:20px;font-weight:700;color:#7fd1c7}.spks{font-size:11px;opacity:.6}.hubc.done{border:2px solid #7fd1c7;padding:13px;background:rgba(127,209,199,.10);box-shadow:0 0 0 3px rgba(127,209,199,.12)}.hubc.done .hubq{opacity:1;background:#7fd1c7;color:#062220;font-weight:700;padding:2px 10px;border-radius:999px;font-size:13px} .hubc.soon{opacity:.5;border-style:dashed}
 .hubtop{display:flex;align-items:center;gap:8px;font-size:12px} .hubn{width:22px;height:22px;border-radius:50%;background:#7fd1c7;color:#062220;display:grid;place-items:center;font-weight:700}
 .hubreq{border:1px solid #7fd1c7;color:#7fd1c7;border-radius:999px;padding:0 8px} .hubreq.opt{border-color:#5d6f6c;color:#9aaba8} .hubq{margin-left:auto;opacity:.7}
@@ -72,6 +73,15 @@
 </head>
 <body>
 <title>EKO AI 問卷分段評估（試用）</title>
+<!-- 12/29 Maggie：連結預覽圖（LINE、Facebook、LinkedIn 分享時自動帶出；只放 EKO 標誌與「商模五力健檢」，不放任何公司資料） -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EKO AI">
+<meta property="og:title" content="EKO AI｜免費商模五力健檢">
+<meta property="og:description" content="大約 15 分鐘，看出公司的競爭力在哪。免費試用。">
+<meta property="og:image" content="https://huhu911-hub.github.io/Eko-Ai-demo/eko_share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" data-fonts media="print" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -1802,18 +1812,42 @@ window.EKO_I18N = (function () {
     const en = S.lang === 'en', a = acctGet();
     const head = `<h3 class="shh">${en ? 'Invite a friend to try EKO AI' : '邀請朋友也來做免費健檢'}</h3>`;
     if (!a || !a.token) return `<div class="sharebox">${head}<p class="muted">${en ? 'Sign in with your email and a password on the home page to get your own invite link.' : '在首頁用 Email＋密碼登入，就能取得你的專屬邀請連結。'}</p></div>`;
-    const b = (ch, zh, enl) => `<button type="button" class="btn small ghost" data-share="${ch}">${en ? enl : zh}</button>`;
+    const b = (ch, zh, enl) => `<button type="button" class="btn small primary" data-share="${ch}">${en ? enl : zh}</button>`;   // 12/29 Maggie：分享按鈕跟「看已完成段落的整合小結」一樣綠底黑字
     return `<div class="sharebox">${head}
       <div class="shbtns">${b('line', 'LINE', 'LINE')}${b('facebook', 'Facebook', 'Facebook')}${b('linkedin', 'LinkedIn', 'LinkedIn')}${b('copy', '複製連結', 'Copy link')}${navigator.share ? b('native', '其他', 'More') : ''}</div>
       <p class="note">${en ? 'The link only carries an invite code. Your company name, email and report are not shared.' : '連結只帶邀請代碼，不會帶出你的公司名稱、Email 或報告內容。'}</p>${SHARE_MSG ? `<p class="cnote shmsg" role="status">${esc(SHARE_MSG)}</p>` : ''}</div>`;
   }
+  // 12/29 例會：分享圖只放 EKO 標誌、「商模五力健檢」和完成進度，不放公司名稱、分數或報告內容
+  async function shareImg() {
+    const en = S.lang === 'en', II = window.EKO_INTAKE || window.INTAKE;
+    const secs = (II && II.SECTIONS) || [], ans = (S.intake && S.intake.answers) || {};
+    const n = secs.filter((x) => II.sectionQuestions(x).every((q) => ans[q.id] != null)).length, tot = secs.length || 5;
+    const W = 1200, H = 630, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b1714'); bg.addColorStop(1, '#123a33'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const F = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
+    const lg = document.querySelector('#go-home img');
+    if (lg && lg.complete && lg.naturalWidth) { try { g.drawImage(lg, 80, 70, 96, 96); } catch (_) {} }
+    g.fillStyle = '#7fd1c7'; g.font = '700 44px ' + F; g.fillText('EKO AI', 196, 135);
+    g.fillStyle = '#ffffff'; g.font = '800 84px ' + F; g.fillText(en ? 'Business Model Check-up' : '商模五力健檢', 80, 300);
+    g.fillStyle = '#e8c46a'; g.font = '700 50px ' + F;
+    g.fillText(en ? (n >= tot ? 'All 5 parts completed' : `Completed ${n} of ${tot} parts`) : (n >= tot ? '我已完成全部 5 段' : `我已完成第 ${n} / ${tot} 段`), 80, 390);
+    for (let k = 0; k < tot; k++) { g.fillStyle = k < n ? '#7fd1c7' : 'rgba(255,255,255,.18)'; g.fillRect(80 + k * 120, 430, 104, 18); }
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '500 34px ' + F; g.fillText(en ? 'Free, about 15 minutes. Try it too.' : '免費，大約 15 分鐘，你也試試看', 80, 545);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png')); if (!blob) return;
+    try { window.EKO_LOG.tap('分享→分享圖', S); } catch (_) {}
+    const file = new File([blob], 'EKO_AI_商模五力健檢.png', { type: 'image/png' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {   /* 手機：直接叫出分享選單；電腦：下載圖檔 */ try { await navigator.share({ files: [file], title: 'EKO AI' }); return; } catch (_) { /* 使用者取消就改下載 */ } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    SHARE_MSG = en ? 'Image saved. Post it together with your invite link.' : '分享圖已下載，可以跟邀請連結一起貼出去。'; render();
+  }
   async function doShare(ch) {
+    if (ch === 'image') return shareImg();
     const en = S.lang === 'en', a = acctGet(); if (!a || !a.token) return;
     const pop = ['line', 'facebook', 'linkedin'].includes(ch) ? window.open('about:blank', '_blank') : null;   // 先開視窗，免得被瀏覽器擋
     let code = null; try { code = (await acctPost('/v1/account/share', { token: a.token, channel: ch })).code; } catch (_) { /* 下面處理 */ }
     if (!code) { if (pop) pop.close(); SHARE_MSG = en ? 'Could not get your invite link. Please try again later.' : '暫時拿不到邀請連結，請稍後再試。'; return render(); }
     const url = location.origin + location.pathname + '?ref=' + encodeURIComponent(code);
-    const txt = en ? 'I used EKO AI for a free business-model check-up. You can try it too:' : '我用 EKO AI 做了免費的商業模式健檢，你也可以試試看：';
+    const txt = en ? 'I just did a free business-model check-up on EKO AI. In about 15 minutes it showed where our strengths are. Try it:' : '我剛用 EKO AI 做了免費的商模五力健檢，大約 15 分鐘就看出公司的競爭力在哪，你也試試看：';
     const E = encodeURIComponent;
     try { window.EKO_LOG.tap('分享→' + ch, S); } catch (_) {}
     if (ch === 'line') pop.location.href = 'https://line.me/R/share?text=' + E(txt + '\n' + url);
@@ -3790,7 +3824,7 @@ window.EKO_I18N = (function () {
       ${rows}
       <p class="note" style="margin-top:14px">${finding}</p>
       <p class="note">以上為您的自評，不跟其他公司比較。分數 4 分以上「重視」、3 分以上「普通」，其餘「較不重視」。</p>
-      <div class="navrow" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ghost" data-go="orgq" data-kind="${kind}">修改答案</button><button class="btn primary" data-go="hub">回到問卷總頁</button></div></div></main>`;
+      <div class="navrow" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ghost" data-go="orgq" data-kind="${kind}">修改答案</button><button class="btn primary" data-go="hub">回到問卷總頁</button></div></div>${shareBox()}</main>`;   // 12/29 例會：組織結果也能分享
   }
 
   // 12/24 Maggie：付費範圍——商模五力第 1–3 段免費；第 4、5 段與延伸評估三塊（碳資產、組織架構、組織文化）付費
@@ -3875,7 +3909,7 @@ window.EKO_I18N = (function () {
       ${paid && !left.length ? `<div style="text-align:center;margin:18px 0 8px"><button class="btn primary payup" style="max-width:360px;margin:4px auto 10px" ${latest() ? 'data-go="dash"' : 'id="generate"'}>看完整報告</button><p style="margin:0"><button class="linkbtn" data-go="hub">回到問卷總頁</button></p></div>`
       : paid ? `<div><div class="navrow" style="justify-content:flex-start;flex-wrap:wrap;margin:18px 0 8px"><button class="btn primary" data-go="assess" data-sec="${left[0]}">繼續下一段：${esc(I.SECTIONS[left[0]].title)} →</button><button class="btn ghost" data-go="hub">回到問卷總頁</button></div></div>`
       : `<div class="sumcard"><p class="sumlock">🔒 完成第 4、5 段（付費），即可取得完整商模診斷報告：公司偏向哪一種商業模式、策略方向，以及完整的同業資料。</p>
-      <div class="navrow" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn primary" data-lock="第 4 段：${esc(I.SECTIONS[3].title)}">升級付費，看完整報告</button><button class="btn ghost" data-go="hub">回到問卷總頁</button></div></div>`}</main>`;
+      <div class="navrow" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn primary" data-lock="第 4 段：${esc(I.SECTIONS[3].title)}">升級付費，看完整報告</button><button class="btn ghost" data-go="hub">回到問卷總頁</button></div></div>`}${shareBox()}</main>`;   // 12/29 例會：整合小結也能分享
   }
   const HIDE_PG = ['r3', 'r5', 'r6'];
   const LOCK_NEED = { r4: ['sustain'] };
@@ -4003,7 +4037,7 @@ window.EKO_I18N = (function () {
       <div id="gen-msg"></div>
       <div class="navrow" style="justify-content:flex-start;flex-wrap:wrap">${btns.join('')}</div>
       <p class="note">分數為您在本段的自評平均（1–5 分）：4 分以上「強」、3 分以上「具備」、2 分以下「偏低」，其餘為「不足」。</p>
-    </div></main>`;
+    </div>${shareBox()}</main>`;   // 12/29 例會：每張小卡都能分享
   }
 
   function viewAssess() {
