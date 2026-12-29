@@ -5266,7 +5266,10 @@ window.EKO_I18N = (function () {
         const open = I.sectionQuestions(sec).filter((q) => S.intake.answers[q.id] == null);
         if (open.length) { S.showMissing = true; render(); const el = document.getElementById('q-' + open[0].id); if (el) el.scrollIntoView({ block: 'center' }); return; }
         S.showMissing = false; S.cardSec = S.sec;
-        if (FREE_MODE === 'b' && coreDone() && !latest()) return go('free3');   // 12/28 Maggie：做完第 5 段，先看一次整合小結（拼圖 5/5），下面只有「看完整報告」
+        if (coreDone()) {   // 12/29 Maggie：五段都做完就是完整報告，不再經過整合小結，直接產生並打開商模診斷報告（報告裡有「五力整合小結」分頁）
+          const nb = document.querySelector('[data-act="next-sec"], #next-sec'); if (nb) { nb.disabled = true; nb.textContent = '產生報告中…'; }
+          return generate();
+        }
         return go('secdone');
       }
       case 'prev-mid': return go('assess', { sec: I.SECTIONS.length - 1 });
