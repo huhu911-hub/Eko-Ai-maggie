@@ -1805,8 +1805,35 @@ window.EKO_I18N = (function () {
     try { const r = await fetch(BILL_API + '/v1/me', { headers: { Authorization: 'Bearer ' + token } }); const j = r.ok ? await r.json() : null;
       const was = PAID, wasN = PLAN_NAME; PAID = !!(j && j.entitlement && j.entitlement.tier && j.entitlement.tier !== 'free'); PLAN_NAME = PAID && j.entitlement.subscription ? String(j.entitlement.subscription.plan_name || '') : ''; if (was !== PAID || wasN !== PLAN_NAME) render(); } catch (_) { PAID = false; }
   }
-  const acctGet = () => { try { return JSON.parse(sessionStorage.getItem(ACCT_KEY)); } catch (_) { return null; } };
-  const acctSet = (v) => { try { v ? sessionStorage.setItem(ACCT_KEY, JSON.stringify(v)) : sessionStorage.removeItem(ACCT_KEY); } catch (_) { /* 無法儲存時不記住登入 */ } };
+  // 12/30 Maggie：登入保護。沒勾「記住我」＝關掉瀏覽器就登出、閒置超過 2 小時也登出；勾了＝30 天內不用重新登入（自己的電腦）。
+  // 登入過的帳號，答案已存在 EKO 服務；登出（含關掉瀏覽器、閒置）後，這台電腦上的答案會清掉，重新登入再拿回來
+  const REM_KEY = 'eko_acct_rem', SEEN_KEY = 'eko_acct_seen', OWN_KEY = 'eko_acct_owned', IDLE_MS = 2 * 3600e3;
+  var ACCT_REM = false;
+  const acctGet = () => { try { return JSON.parse(sessionStorage.getItem(ACCT_KEY) || (localStorage.getItem(REM_KEY) === '1' ? localStorage.getItem(ACCT_KEY) : null)); } catch (_) { return null; } };
+  const acctTouch = () => { try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch (_) {} };
+  const acctSet = (v) => { try {
+    if (v) { if (ACCT_REM) { localStorage.setItem(ACCT_KEY, JSON.stringify(v)); localStorage.setItem(REM_KEY, '1'); } else { sessionStorage.setItem(ACCT_KEY, JSON.stringify(v)); localStorage.removeItem(REM_KEY); localStorage.removeItem(ACCT_KEY); } localStorage.setItem(OWN_KEY, '1'); acctTouch(); }
+    else { sessionStorage.removeItem(ACCT_KEY); localStorage.removeItem(ACCT_KEY); localStorage.removeItem(REM_KEY); localStorage.removeItem(SEEN_KEY); }
+  } catch (_) { /* 無法儲存時不記住登入 */ } };
+  const acctIdleOver = () => { try { if (localStorage.getItem(REM_KEY) === '1') return false; const t = +localStorage.getItem(SEEN_KEY) || 0; return !!t && Date.now() - t > IDLE_MS; } catch (_) { return false; } };
+  // 開網頁時：這台電腦上的答案屬於某個帳號，但已經沒有登入（關過瀏覽器、閒置過久、登入過期）→ 清掉，免得下一個人看到
+  function acctGuard(idle) {
+    let owned = false; try { owned = localStorage.getItem(OWN_KEY) === '1'; } catch (_) {}
+    const a = acctGet();
+    if (a && a.token && !(idle || acctIdleOver())) return false;
+    if (!owned && !(a && a.token)) return false;
+    const en = S.lang === 'en', was = !!(a && a.token);
+    acctSet(null); try { localStorage.removeItem(OWN_KEY); } catch (_) {}
+    clearAllLocal(); S.intake = I.blankIntake(); ACCT_PW = ''; PAID = false; PLAN_NAME = '';
+    ACCT_MSG = was ? (en ? 'You were signed out after 2 hours without activity, to protect your data. Sign in again to continue where you left off.' : '超過 2 小時沒有操作，為了保護資料已自動登出。重新登入，就能接著上次的進度。') : '';
+    try { window.EKO_LOG.tap(was ? '會員：閒置自動登出' : '會員：清除未登入的本機資料', S); } catch (_) {}
+    return true;
+  }
+  { let last = 0; const on = () => { const n = Date.now(); if (n - last < 30e3) return; last = n; const a = acctGet(); if (a && a.token && !acctIdleOver()) acctTouch(); };
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) => document.addEventListener(ev, on, { passive: true, capture: true }));
+    const chk = () => { const a = acctGet(); if (a && a.token && acctIdleOver() && acctGuard(true)) { save(); go('welcome'); } };
+    setInterval(chk, 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
+    document.addEventListener('change', (e) => { if (e.target && e.target.id === 'acct-rem') ACCT_REM = !!e.target.checked; }); }
   // 12/24 分享給朋友：每個會員一組分享碼（U 開頭），連結只帶這組碼，不帶公司名稱、Email、報告內容；朋友從連結註冊會記到這組碼
   let SHARE_MSG = '';
   const acctPost = (path, body) => fetch(acctApi() + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
@@ -1854,8 +1881,8 @@ window.EKO_I18N = (function () {
     const txt = en ? 'I just did a free business-model check-up on EKO AI. In about 15 minutes it showed where our strengths are. Try it:' : '我剛用 EKO AI 做了免費的商模五力健檢，大約 15 分鐘就看出公司的競爭力在哪，你也試試看：';
     const E = encodeURIComponent;
     try { window.EKO_LOG.tap('分享→' + ch, S); } catch (_) {}
-    if (ch === 'line') pop.location.href = 'https://line.me/R/share?text=' + E(txt + '\n' + url);
-    else if (ch === 'facebook') pop.location.href = 'https://www.facebook.com/sharer/sharer.php?u=' + E(url);
+    if (ch === 'line') pop.location.href = (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'https://line.me/R/share?text=' + E(txt + '\n' + url) : 'https://social-plugins.line.me/lineit/share?url=' + E(url) + '&text=' + E(txt));
+    else if (ch === 'facebook') { pop.location.href = 'https://www.facebook.com/sharer/sharer.php?u=' + E(url); try { await Promise.race([navigator.clipboard.writeText(txt), new Promise((_, no) => setTimeout(no, 1500))]); SHARE_MSG = en ? 'We copied a short intro for you. In the Facebook post box, press Ctrl+V (Mac: Command+V) to paste it.' : '已幫你複製一段介紹文字，在 Facebook 貼文框按 Command＋V（Windows 按 Ctrl＋V）貼上。'; render(); } catch (_) { /* 複製失敗就只開分享框 */ } }   // 12/30 Maggie：Facebook 不能預填文字，改成先幫忙複製
     else if (ch === 'linkedin') pop.location.href = 'https://www.linkedin.com/sharing/share-offsite/?url=' + E(url);
     else if (ch === 'native') { try { await navigator.share({ title: 'EKO AI', text: txt, url }); } catch (_) { /* 使用者取消 */ } }
     else { try { await Promise.race([navigator.clipboard.writeText(txt + ' ' + url), new Promise((_, no) => setTimeout(no, 1500))]); SHARE_MSG = en ? 'Link copied. Paste it anywhere to share.' : '已複製連結，貼到任何地方就能分享。'; } catch (_) { SHARE_MSG = (en ? 'Copy this link: ' : '請複製這個連結：') + url; } return render(); }
@@ -1866,6 +1893,7 @@ window.EKO_I18N = (function () {
     return `<div class="contact-line acct-line"><label for="acct-pw">${en ? 'Password (optional, at least 8 characters)' : '密碼（選填，至少 8 碼）'}</label>
       <div class="pw-wrap"><input type="${ACCT_SHOW ? 'text' : 'password'}" id="acct-pw" autocomplete="current-password" autocapitalize="off" spellcheck="false" minlength="8" maxlength="200" placeholder="${en ? 'Set a password to continue later' : '設定密碼，下次可以接著填'}">
         <button type="button" id="acct-eye" class="pw-eye" aria-pressed="${ACCT_SHOW}" aria-label="${ACCT_SHOW ? (en ? 'Hide password' : '隱藏密碼') : (en ? 'Show password' : '顯示密碼')}" title="${ACCT_SHOW ? (en ? 'Hide password' : '隱藏密碼') : (en ? 'Show password' : '顯示密碼')}">${ACCT_SHOW ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>' : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'}</button></div>
+      <label class="cnote acct-rem"><input type="checkbox" id="acct-rem"${ACCT_REM ? ' checked' : ''}> ${en ? 'Remember me on this computer for 30 days (only on your own computer)' : '記住我：30 天內不用重新登入（只在自己的電腦勾選）'}</label>
       <p class="cnote">${en ? 'With a password, you can come back later or use another computer: enter the same email and password to continue where you left off.' : '設了密碼，下次回來或換電腦，輸入同一組 Email＋密碼，就能接著上次的進度，不用重填。'}</p>${ACCT_MSG ? `<p class="need">${esc(ACCT_MSG)}</p>` : ''}${fpBox()}</div>`;
   }
   // 12/24 忘記密碼：寄 6 位數驗證碼到上面填的 Email → 輸入驗證碼＋新密碼 → 直接登入接續進度
@@ -3897,6 +3925,7 @@ window.EKO_I18N = (function () {
       ${ts.map((t) => { const [g, n] = cov(t); return `<div class="sumrow"><div class="sumrt"><b>${esc(name(t))}</b><span class="sumsc">${mix[t].toFixed(1)} / 5</span></div><div class="sumbar"><span style="width:${Math.round(mix[t] / 5 * 100)}%;background:${t === top ? '#7fd1c7' : '#5f7f7a'}"></span></div><p class="muted sumdef">已看到 ${g} / ${n} 個相關要素${g < n ? '，還有 ' + (n - g) + ' 個沒拼上' : '，這一塊已經完整'}</p></div>`; }).join('')}${D.TYPE_ORDER.filter((t) => mix[t] == null).map((t) => `<div class="sumrow"><div class="sumrt"><b>${esc(name(t))}</b><span class="sumsc muted">還沒拼上</span></div><div class="sumbar"><span style="width:0"></span></div><p class="muted sumdef">已看到 0 / ${cov(t)[1]} 個相關要素</p></div>`).join('')}
       <p class="sumtake">${nextSec ? '以目前拼好的部分來看' : '五塊都拼好了，整體來看'}，貴公司比較偏向「${esc(name(top))}」${vs}${!nextSec ? '' : (FULL() || I.SECTIONS.indexOf(nextSec) < FREE_SECS) ? `再完成「${esc(nextSec.title)}」，這張圖會更清楚。` : `剩下的「${esc(I.SECTIONS[3].title)}」「${esc(I.SECTIONS[4].title)}」兩塊（付費），可以把整張圖補齊，並產生完整的商模診斷報告。`}</p></div>`;
   }
+
   function orgCard() {   // 12/30 Maggie：做了組織文化／組織架構，結果併進診斷總覽（沒做的不出現）
     const st = ORG_LVL, col = { 偏高: '#7fd1c7', 中等: '#7fd1c7', 偏低: '#7fd1c7' };
     const done = ['orgc', 'orgs'].map((k) => ({ k, O: ORG[k], r: orgScores(k) })).filter((x) => x.r.total != null);
@@ -5400,6 +5429,7 @@ window.EKO_I18N = (function () {
     });
     // 勾同意時焦點留在勾選框，再按 Enter 也能開始
     document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && (e.target.id === 'consent-start' || e.target === document.body) && S.view === 'welcome' && consented()) { e.preventDefault(); const b = $('#start'); if (b && !b.disabled) b.click(); } });
+    if (acctGuard(false)) save();   // 12/30：登入保護（關過瀏覽器或閒置過久，清掉這台電腦上的答案）
     render();
     acctBoot();   // 12/28：已登入就接回進度、重查付費
   }
