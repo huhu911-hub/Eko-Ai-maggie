@@ -4016,9 +4016,8 @@ window.EKO_I18N = (function () {
   function viewHub() {
     const secs = I.SECTIONS.map((s, i) => {
       const a = secAnswered(s), t = I.sectionQuestions(s).length, done = a === t, opt = false, lk = secLocked(i);
-      const out = i === 4 ? '本段小結卡＋解鎖「診斷總覽」「策略方向」' : '本段小結卡';
       return `<div class="hubc${done ? ' done' : ''}"><div class="hubtop"><span class="hubn">${done ? '✓' : i + 1}</span>${lk ? '<span class="hubreq pay">🔒 付費</span>' : i >= FREE_SECS ? '<span class="hubreq">免費</span>' : '<span class="hubreq">免費</span>'}<span class="hubq">${done ? '已完成' : a ? `${a}/${t} 題` : `${t} 題`}</span></div>
-        <div class="hubhook">${esc(s.hook)}</div><h3>${esc(s.title)}</h3><p>${esc(s.orig)}</p><div class="hubout">填完得到：${out}</div>
+        <div class="hubhook">${esc(s.hook)}</div><h3>${esc(s.title)}</h3><p>${esc(s.orig)}</p>
         <div class="hubbtns">${done ? `<button class="btn small ghost" data-go="secdone" data-card="${i}">看小結</button><button class="btn small ghost" data-go="assess" data-sec="${i}">修改</button>` : lk ? `<button class="btn small ghost" data-lock="第 ${i + 1} 段：${esc(s.title)}">🔒 付費解鎖</button>` : `<button class="btn small primary" data-go="assess" data-sec="${i}">${a ? '繼續' : '開始'} →</button>`}</div></div>`;
     }).join('');
     const ext = EXT.map((e) => { const d = extIsDone(e.k), lk = extLocked();
