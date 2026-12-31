@@ -27,6 +27,13 @@ h3{font-size:15px;margin:14px 0 4px} ul{margin:0;padding-left:20px} li{margin:3p
 .btn{display:inline-flex;align-items:center;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);text-decoration:none;font-weight:500}
 .btn:hover{border-color:var(--accent)} .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
 .note{font-size:12px;color:var(--faint);margin-top:28px}
+.lock{color:var(--muted);font-size:14px;margin-top:10px}
+.login{background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:22px;margin-bottom:22px}
+.login label{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
+.login input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.login .row{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.err{color:#f19a90;font-size:14px} .who-bar{font-size:13px;color:var(--muted);margin-bottom:14px}
+.who-bar button{background:none;border:0;color:var(--accent);cursor:pointer;font:inherit;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -34,23 +41,70 @@ h3{font-size:15px;margin:14px 0 4px} ul{margin:0;padding-left:20px} li{margin:3p
 <div class="top"><a class="brand" href="../問卷分段評估_試用.html">EKO AI</a><span style="font-size:13px;color:var(--faint)">測試版</span></div>
 <h1>市場警報</h1>
 <p class="lead">政府與國際機構的新公告，整理成跟企業有關的重點。每則都附官方原文。</p>
+<div id="login" class="login" hidden>
+<h2>登入後查看完整警報</h2>
+<p class="lock" style="margin:6px 0 0">市場警報是 EKO 會員功能。用你的 Email 和密碼登入；第一次用的話，輸入 Email 並設定一組密碼（至少 8 碼）就會建立帳號。</p>
+<form id="lf"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required>
+<label for="pw">密碼</label><input id="pw" type="password" autocomplete="current-password" minlength="8" required>
+<div class="row"><button class="btn primary" type="submit" id="lb">登入</button><span class="err" id="le"></span></div></form>
+</div>
+<div id="whobar" class="who-bar" hidden></div>
 <div id="list"></div>
 <p class="note">內容整理自官方公告原文，實際規定以原文為準。這是市場警報的示範頁（測試環境）。</p>
 </div>
 <script>
-const DATA = [{"id":"cbam-2026q3","date":"2026/10/5","org":"歐盟執委會","tag":"出口歐盟","title":"歐盟 CBAM 憑證價格：第 3 季漲到每公噸 €82.32","who":"出口鋼鐵、鋁、水泥、肥料、氫、電力到歐盟的企業，以及供應這些產品的上游廠商","facts":["歐盟執委會 2026 年每季公布一次 CBAM 憑證價格（每張憑證＝1 公噸二氧化碳當量）。","第 1 季 €75.36、第 2 季 €75.28、第 3 季 €82.32（比第 2 季高 9.4%）。","第 4 季價格預定 2027 年 1 月 4 日公布；2027 年起改成每週公布。","2026 年進口到歐盟的這些產品，歐盟進口商要在 2027 年 2 月到 9 月 30 日之間買憑證。"],"todo":["確認自己的產品是不是在 CBAM 範圍內","準備產品的碳排數據，歐盟客戶可能會來要","到 EKO 做碳資產評估，看碳成本對公司的影響"],"sources":[["歐盟執委會：CBAM 憑證價格","https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism/price-cbam-certificates_en"],["歐盟執委會：CBAM 說明","https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en"]]},{"id":"carbonfee-2026-11","date":"2026/11/2","org":"環境部","tag":"碳費","title":"碳費費率審議會：要不要調整費率，補資料後再審","who":"要繳碳費的工廠（第一年共 461 廠），以及它們的供應商","facts":["環境部 2026 年 11 月 2 日召開碳費費率審議會。","會中討論三個方案：暫不調整、只調整一般費率、一般費率和優惠費率一起調整。","會議沒有共識，要求環境部補充各方案對經濟、產業和物價的影響評估後再審。","現行費率：一般費率每公噸 300 元，優惠費率 100 元和 50 元。"],"todo":["留意下一次審議會的結果","到 EKO 做碳資產評估，用不同費率看碳費成本"],"sources":[["環境部新聞稿（2026/11/2）","https://enews.moenv.gov.tw/moenv-news/zh-tw/News/14412"]]}];
+const DATA = [{"id":"cbam-2026q3","date":"2026/10/5","org":"歐盟執委會","tag":"出口歐盟","title":"歐盟 CBAM 憑證價格：第 3 季漲到每公噸 €82.32"},{"id":"carbonfee-2026-11","date":"2026/11/2","org":"環境部","tag":"碳費","title":"碳費費率審議會：要不要調整費率，補資料後再審"}];
+const RULES = 'https://eko-rules-test.maggie-28f.workers.dev', BILL = 'https://eko-billing-test.maggie-28f.workers.dev', KEY = 'eko-billing-token';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const want = new URLSearchParams(location.search).get('id');
-const order = DATA.slice().sort((a,b) => (b.id===want) - (a.id===want));
-document.getElementById('list').innerHTML = order.map(a => `<article class="card${a.id===want?' on':''}" id="${esc(a.id)}">
-<div class="meta"><span class="tag">${esc(a.tag)}</span><span>${esc(a.org)}</span><span>${esc(a.date)}</span></div>
-<h2>${esc(a.title)}</h2>
-<div class="who"><b>跟誰有關：</b>${esc(a.who)}</div>
-<h3>發生什麼事</h3><ul>${a.facts.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>
-<h3>可以先做的事</h3><ul>${a.todo.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>
-<div class="cta"><a class="btn primary" href="../問卷分段評估_試用.html?utm_source=alert_${esc(a.id)}">做問卷，看對公司的影響</a></div>
-<div class="src">官方原文：${a.sources.map(([t,u])=>'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a>').join('')}</div>
-</article>`).join('');
+const $ = id => document.getElementById(id);
+let token = null; try { token = localStorage.getItem(KEY); } catch (_) {}
+if (!token) { try { const a = JSON.parse(sessionStorage.getItem('eko_acct')); if (a && a.token) token = a.token; } catch (_) {} }
+const sortW = xs => xs.slice().sort((a,b) => (b.id===want) - (a.id===want));
+function head(a){ return '<div class="meta"><span class="tag">'+esc(a.tag)+'</span><span>'+esc(a.org)+'</span><span>'+esc(a.date)+'</span></div><h2>'+esc(a.title)+'</h2>'; }
+function showLocked(){
+  $('login').hidden = false; $('whobar').hidden = true;
+  $('list').innerHTML = sortW(DATA).map(a => '<article class="card'+(a.id===want?' on':'')+'">'+head(a)+'<p class="lock">🔒 登入後查看：跟誰有關、發生什麼事、可以先做的事、官方原文</p></article>').join('');
+}
+function showFull(list, email){
+  $('login').hidden = true; $('whobar').hidden = false;
+  $('whobar').innerHTML = '已登入'+(email?'：'+esc(email):'')+'　<button id="lo" type="button">登出</button>';
+  $('lo').onclick = () => { token = null; try { localStorage.removeItem(KEY); sessionStorage.removeItem('eko_acct'); } catch (_) {} showLocked(); };
+  $('list').innerHTML = sortW(list).map(a => '<article class="card'+(a.id===want?' on':'')+'" id="'+esc(a.id)+'">'+head(a)
+   +'<div class="who"><b>跟誰有關：</b>'+esc(a.who)+'</div>'
+   +'<h3>發生什麼事</h3><ul>'+a.facts.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
+   +'<h3>可以先做的事</h3><ul>'+a.todo.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
+   +'<div class="cta"><a class="btn primary" href="../問卷分段評估_試用.html?utm_source=alert_'+esc(a.id)+'">做問卷，看對公司的影響</a></div>'
+   +'<div class="src">官方原文：'+a.sources.map(([t,u])=>'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a>').join('')+'</div></article>').join('');
+}
+async function load(){
+  if (!token) return showLocked();
+  try {
+    const [r, m] = await Promise.all([fetch(BILL+'/v1/alerts',{headers:{Authorization:'Bearer '+token}}), fetch(BILL+'/v1/me',{headers:{Authorization:'Bearer '+token}})]);
+    if (r.status === 401) { token = null; try { localStorage.removeItem(KEY); } catch (_) {} return showLocked(); }
+    const d = await r.json(); let email = '';
+    try { const me = await m.json(); email = (me.member && me.member.email) || ''; } catch (_) {}
+    if (!d.alerts) throw new Error('x');
+    showFull(d.alerts, email);
+  } catch (_) { showLocked(); $('le').textContent = '連不上 EKO 會員服務，請稍後再試'; }
+}
+$('lf').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('le').textContent = ''; $('lb').disabled = true;
+  const email = $('em').value.trim(), password = $('pw').value;
+  try {
+    const res = await fetch(RULES+'/v1/account/enter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    const r = await res.json();
+    if (r && (r.status==='new'||r.status==='ok') && r.token) {
+      token = r.token; try { localStorage.setItem(KEY, token); sessionStorage.setItem('eko_acct', JSON.stringify({token, email: email.toLowerCase()})); } catch (_) {}
+      $('pw').value = ''; await load();
+    } else {
+      const st = r && r.status;
+      $('le').textContent = st==='wrong_password' ? '密碼不對（還可以再試 '+r.left+' 次）' : st==='locked' ? '密碼錯太多次，請 15 分鐘後再試' : st==='bad_password' ? '密碼至少要 8 碼' : st==='bad_email' ? 'Email 格式不正確' : 'EKO 會員服務暫時有問題，請稍後再試';
+    }
+  } catch (_) { $('le').textContent = '連不上 EKO 會員服務，請檢查網路後再試'; }
+  $('lb').disabled = false;
+});
+load();
 </script>
 </body>
 </html>
