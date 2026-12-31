@@ -4022,11 +4022,11 @@ window.EKO_I18N = (function () {
     }).join('');
     const ext = EXT.map((e) => { const d = extIsDone(e.k), lk = extLocked();
       return `<div class="hubc${d ? ' done' : ''}"><div class="hubtop"><span class="hubreq opt${lk ? ' pay' : ''}">${d ? '✓ 已完成' : lk ? '🔒 付費' : '免費'}</span></div>
-        <div class="hubhook">${esc(e.hook)}</div><h3>${esc(e.name)}</h3><p>${esc(e.sub)}</p><div class="hubout">填完解鎖：「${esc(e.unlock)}」</div>
+        <div class="hubhook">${esc(e.hook)}</div><h3>${esc(e.name)}</h3><p>${esc(e.sub)}</p>
         <div class="hubbtns">${lk ? `<button class="btn small ghost" data-lock="延伸評估：${esc(e.name)}">🔒 付費解鎖</button>` : `<button class="btn small ${d ? 'ghost' : 'primary'}" data-go="${e.k}">${d ? '修改' : '開始 →'}</button>`}</div></div>`; }).join('')
       + ['orgs', 'orgc'].map((k) => { const O = ORG[k], r = orgScores(k), d = r.total != null, lk = extLocked();
         return `<div class="hubc${d ? ' done' : ''}"><div class="hubtop"><span class="hubreq opt${lk ? ' pay' : ''}">${d ? '✓ 已完成' : lk ? '🔒 付費' : '免費'}</span><span class="hubq">${orgItems(k).length} 題</span></div>
-        <div class="hubhook">${esc(O.hook)}</div><h3>${esc(O.name)}</h3><p>${esc(O.sub)}</p><div class="hubout">填完得到：「${esc(O.unlock)}」</div>
+        <div class="hubhook">${esc(O.hook)}</div><h3>${esc(O.name)}</h3><p>${esc(O.sub)}</p>
         <div class="hubbtns">${lk ? `<button class="btn small ghost" data-lock="延伸評估：${esc(O.name)}">🔒 付費解鎖</button>` : d ? `<button class="btn small ghost" data-go="orgres" data-kind="${k}">看結果</button><button class="btn small ghost" data-go="orgq" data-kind="${k}">修改</button>` : `<button class="btn small primary" data-go="orgq" data-kind="${k}">開始 →</button>`}</div></div>`; }).join('')
       + EXT_SOON.map((e) => `<div class="hubc soon"><div class="hubtop"><span class="hubreq opt">即將推出</span></div><div class="hubhook">${esc(e.hook)}</div><h3>${esc(e.name)}</h3><p>依博士論文設計，題目準備中</p><div class="hubout">敬請期待</div></div>`).join('');
     const core = coreDone();
